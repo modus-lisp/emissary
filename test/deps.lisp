@@ -1,6 +1,6 @@
 ;;;; test/deps.lisp -- make emissary's dependencies loadable, on SBCL or modus.
 ;;;;
-;;;; The modus-lisp libraries (natrium, secp256k1-fast, seal, cl-nostr, json-simple,
+;;;; The modus-lisp libraries (natrium, secp256k1-fast, seal, cl-nostr, bobbin, json-simple,
 ;;;; and for the optional transports cl-marmot, cl-fips, cl-transport) are looked for
 ;;;; in $MODUS_LISP and beside this checkout.  The few third-party systems
 ;;;; (bordeaux-threads and what it needs) come from Quicklisp on SBCL when it is
@@ -15,7 +15,7 @@
                                 (merge-pathnames "../" repo)))))
   (dolist (root roots)
     (dolist (lib '("natrium" "secp256k1-fast" "seal" "cl-nostr" "json-simple"
-                   "cl-marmot" "cl-fips" "cl-transport"))
+                   "cl-marmot" "cl-fips" "cl-transport" "bobbin"))
       (let ((dir (merge-pathnames (concatenate 'string lib "/") root)))
         (when (probe-file (merge-pathnames (concatenate 'string lib ".asd") dir))
           (pushnew dir asdf:*central-registry* :test #'equal)))))

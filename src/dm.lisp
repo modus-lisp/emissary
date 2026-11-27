@@ -65,6 +65,9 @@
      p (list (filter:make-filter :kinds '(1059)
                                  :tags (list (cons "p" (list (emissary-pubkey e))))
                                  :since (- (emissary-floor e) (* 2 86400))))
+     ;; :PUMP: the callback changes E, so it runs where EMISSARY's loop pumps (RELAY:PUMP),
+     ;; not on a delivery thread -- modus refuses that store from another thread.
+     :deliver :pump
      :on-event (lambda (wrap relay) (declare (ignore relay)) (%on-wrap e wrap)))
     (push (cons :dm #'%dm-reply) (emissary-repliers e))))
 
