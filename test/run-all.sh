@@ -7,7 +7,7 @@ set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd); cd "$HERE"
 M=$(readlink -f "${1:-modus}")
 # EMISSARY_LISP=sbcl runs the emissary itself on SBCL (children are still modus)
-if [ "${EMISSARY_LISP:-modus}" = sbcl ]; then RUN="sbcl --dynamic-space-size 4096 --script"; else RUN="$M --script"; fi
+if [ "${EMISSARY_LISP:-modus}" = sbcl ]; then RUN="${LISP:-sbcl} --dynamic-space-size 4096 --script"; else RUN="$M --script"; fi
 W=$(mktemp -d /tmp/emissary-all.XXXXXX)
 PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 UPORT=$(python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
@@ -15,7 +15,7 @@ RELAY="ws://127.0.0.1:$PORT"
 nak serve --hostname 127.0.0.1 --port $PORT -q > $W/relay.log 2>&1 &
 RELAY_PID=$!
 trap 'touch $W/stop; sleep 2; kill $RELAY_PID $AGENT_PID 2>/dev/null' EXIT
-keys=$(sbcl --script <(echo '(require :asdf) (load "'"$HERE"'/test/deps.lisp") (asdf:load-system "cl-nostr")
+keys=$(${LISP:-sbcl} --script <(echo '(require :asdf) (load "'"$HERE"'/test/deps.lisp") (asdf:load-system "cl-nostr")
   (dolist (i (list 1 2 3)) (let ((k (cl-nostr.keys:generate-keypair))) (format t "~a ~a ~a~%" (cl-nostr.keys:secret-hex k) (cl-nostr.keys:public-hex k) (cl-nostr.bech32:npub-encode (cl-nostr.keys:public-hex k)))))') 2>/dev/null)
 read AGENT_SEC AGENT_PUB AGENT_NPUB CLIENT_SEC CLIENT_PUB CLIENT_NPUB STRANGER_SEC STRANGER_PUB STRANGER_NPUB <<< $(echo $keys)
 mkdir -p $W/agent
@@ -31,15 +31,15 @@ echo "agent up: $AGENT_NPUB  relay $RELAY  fips udp $UPORT"
 rc=0
 echo "== Marmot"
 CLIENT_KEY=$CLIENT_SEC AGENT_PUB=$AGENT_PUB AGENT_RELAY=$RELAY CLIENT_HOME=$W/client/ \
-  sbcl --dynamic-space-size 4096 --script test/marmot-client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
+  ${LISP:-sbcl} --dynamic-space-size 4096 --script test/marmot-client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
 [ ${PIPESTATUS[0]} = 0 ] || rc=1
 echo "== gift-wrapped DMs"
 CLIENT_KEY=$CLIENT_SEC STRANGER_KEY=$STRANGER_SEC AGENT_PUB=$AGENT_PUB AGENT_RELAY=$RELAY \
-  sbcl --script test/client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
+  ${LISP:-sbcl} --script test/client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
 [ ${PIPESTATUS[0]} = 0 ] || rc=1
 echo "== FIPS"
 CLIENT_KEY=$CLIENT_SEC STRANGER_KEY=$STRANGER_SEC AGENT_NPUB=$AGENT_NPUB AGENT_ADDR=127.0.0.1:$UPORT \
-  sbcl --script test/fips-client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
+  ${LISP:-sbcl} --script test/fips-client.lisp 2>&1 | grep -a "ok\|FAIL\|CLIENT"
 [ ${PIPESTATUS[0]} = 0 ] || rc=1
 echo "== the agent"
 grep -a "\[emissary\]" $W/agent.log

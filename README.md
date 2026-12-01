@@ -89,7 +89,7 @@ binary (`*MODUS-BINARY*`, or `$MODUS_BIN`).
 ## Tests
 
 ```sh
-sbcl --script test/unit.lisp                   # no network: chunking, principals, dispatch
+bin/test                                       # no network: chunking, principals, dispatch
 test/run-giftwrap.sh /path/to/modus            # DMs, against a throwaway `nak serve` relay
 test/run-marmot.sh   /path/to/modus            # a Marmot group an SBCL cl-marmot client creates
 test/run-fips.sh     /path/to/modus            # an SBCL cl-fips node dials the emissary
@@ -97,9 +97,14 @@ test/run-all.sh      /path/to/modus            # one emissary, all three at once
 EMISSARY_LISP=sbcl test/run-giftwrap.sh /path/to/modus   # the emissary itself on SBCL
 ```
 
-The end-to-end scripts need [nak](https://github.com/fiatjaf/nak) and run the emissary
-on modus (children are always modus) against SBCL clients. `test/deps.lisp` finds the
-modus-lisp libraries in `$MODUS_LISP` or beside this checkout, and third-party systems
-through Quicklisp, or in the subdirectories of `$EMISSARY_EXTRA` (colon-separated) on
-modus. A stranger check passes only if the emissary *logged a refusal* of the
-stranger's request: "no reply" alone also happens when the request never arrived.
+`bin/test` is a Lisp file that runs on `$LISP` (default `sbcl`): `LISP=modus bin/test`.
+With `MODUS_BIN` set it also sends a request through the sandbox. In a running image,
+`(asdf:test-system "emissary")` is the same.
+
+The end-to-end scripts are run by hand, not by `bin/test` or CI. They need
+[nak](https://github.com/fiatjaf/nak) and run the emissary on modus (children are always
+modus) against clients on `$LISP` (default `sbcl`). `test/deps.lisp` finds the modus-lisp
+libraries in `$MODUS_LISP` or beside this checkout, and third-party systems through
+Quicklisp, or in the subdirectories of `$EMISSARY_EXTRA` (colon-separated) on modus. A stranger check passes only if the
+emissary *logged a refusal* of the stranger's request: "no reply" alone also happens when
+the request never arrived.

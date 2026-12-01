@@ -19,4 +19,13 @@
                              (:file "emissary")
                              (:file "dm")
                              (:file "marmot")
-                             (:file "fips")))))
+                             (:file "fips"))))
+  :in-order-to ((test-op (test-op "emissary/test"))))
+
+;;; The offline tests: chunking, principals, dispatch (and the sandbox, with MODUS_BIN).
+;;; The end-to-end runs need a relay and modus: test/run-*.sh, by hand.
+(defsystem "emissary/test"
+  :depends-on ("emissary")
+  :components ((:module "test" :components ((:file "unit"))))
+  ;; RUN signals an error on a failure: test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (uiop:symbol-call :emissary.test :run)))
