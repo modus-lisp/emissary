@@ -125,3 +125,29 @@ not there, and re-made once per process if this modus binary does not restore it
   "The default handler: evaluate REQUEST's text as Lisp forms in a fresh modus
 process and answer with the result.  See SANDBOX-EVALUATE."
   (format-result (sandbox-evaluate (request-text request))))
+
+;;; ---- in this image: a handler for an emissary inside a running program ----------------------------------------
+
+(defun local-evaluate (text)
+  "Evaluate the forms in TEXT in THIS image, as SANDBOX-EVALUATE does in a fresh one, with
+*READ-EVAL* off; the same plist: (:OK (\"value\" ...) :OUTPUT \"...\") or (:ERROR \"message\"
+:OUTPUT \"...\").  Nothing isolates it: what a request defines stays for the next, nothing
+stops a runaway, and it runs on the caller's thread -- for an emissary inside a program
+whose live state a principal means to reach (an app on a device, driven from its loop by
+EMISSARY-STEP), not for untrusted text."
+  (let ((out (make-string-output-stream)))
+    (let ((result
+            (handler-case
+                (let ((*standard-output* out) (*read-eval* nil) (vals nil))
+                  (with-input-from-string (s text)
+                    (loop (let ((form (read s nil s)))
+                            (when (eq form s) (return nil))
+                            (setq vals (multiple-value-list (eval form))))))
+                  (list :ok (mapcar (function prin1-to-string) vals)))
+              (error (e) (list :error (princ-to-string e))))))
+      (append result (list :output (get-output-stream-string out))))))
+
+(defun local-eval (request)
+  "A handler: REQUEST's text evaluated in this image (LOCAL-EVALUATE), answered as
+SANDBOXED-EVAL answers.  (make-emissary :handler 'local-eval ...)"
+  (format-result (local-evaluate (request-text request))))

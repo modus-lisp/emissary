@@ -61,6 +61,15 @@
   (chk "the principal is answered once (ids deduplicate), the stranger not at all"
        *sent* (list (list (cl-nostr.keys:public-hex *a*) "HI")))
 
+  ;; in this image: the sandbox's answers, and what one request defines is there for the next
+  (chk "local: a value" (emissary:format-result (emissary:local-evaluate "(* 6 7)")) "42")
+  (chk "local: values and output" (emissary:format-result (emissary:local-evaluate "(format t \"hi\") (values 1 :two)"))
+       (format nil "1~%:TWO~%--- output:~%hi"))
+  (chk "local: an error" (emissary:format-result (emissary:local-evaluate "(error \"boom ~a\" 42)")) "error: boom 42")
+  (chk "local: #. is refused" (not (null (search "error" (emissary:format-result (emissary:local-evaluate "#.(+ 1 2)"))))) t)
+  (emissary:local-evaluate "(defvar cl-user::*emissary-local-test* 41)")
+  (chk "local: state persists" (emissary:format-result (emissary:local-evaluate "(1+ cl-user::*emissary-local-test*)")) "42")
+
   ;; the sandbox, when there is a modus to run -- including over a core some other
   ;; modus binary saved, which must be re-made rather than fail every request
   (when (uiop:getenv "MODUS_BIN")

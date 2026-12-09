@@ -21,12 +21,14 @@
    ;; requests, as a handler sees them
    #:request #:request-transport #:request-sender #:request-text #:request-created
    ;; saying something unprompted
-   #:send-dm
+   #:send-dm #:emissary-announce
    ;; transports beyond DMs
    #:attach-marmot #:*marmot-interval*
    #:attach-fips #:*fips-port* #:*fips-max-reply*
    ;; the default handler: a fresh, killable modus process per request
    #:sandboxed-eval #:sandbox-evaluate #:format-result #:ensure-core
    #:*modus-binary* #:*eval-timeout* #:*max-reply*
+   ;; a handler in this image, for an emissary inside a running program
+   #:local-eval #:local-evaluate
    ;; utilities
    #:split-text #:*chunk-chars* #:*max-chunks*))

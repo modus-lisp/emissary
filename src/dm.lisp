@@ -106,3 +106,13 @@ notice.  Needs the DM relays started."
     (unless (emissary-pool e) (error "emissary: no DM relays (start it with :relays)"))
     (%dm-publish e (string-downcase key) text nil)
     t))
+
+(defun emissary-announce (e text)
+  "DM TEXT to every principal, unprompted: at start, so they see the channel works.
+Returns how many were sent; a principal it cannot reach is logged and skipped."
+  (let ((n 0))
+    (loop for key being the hash-keys of (emissary-principals e)
+          do (handler-case (progn (send-dm e key text) (incf n))
+               (error (c) (log-line e "announce: ~a: ~a" key c))))
+    (log-line e "announced to ~d principal~:p" n)
+    n))
